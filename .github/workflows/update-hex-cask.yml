@@ -1,0 +1,102 @@
+name: Update Hex Cask
+
+# Once a day, point Casks/hex.rb at Hex's newest dev build (anomalyco/hex builds one
+# for every push to dev). Installed apps update themselves, so this keeps fresh
+# installs current. The DMG must match the manifest's SHA-256 and hold an app signed
+# by Anomaly's team and notarized by Apple before the cask moves.
+on:
+  schedule:
+    - cron: "29 11 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: update-hex-cask
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    name: Verify dev build and publish cask
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout tap
+        uses: actions/checkout@v7
+
+      - name: Resolve the newest dev build
+        id: release
+        shell: bash
+        run: |
+          manifest=$(curl -fsSL --retry 3 https://anoma.ly/release/hex/desktop/dev.json)
+          version=$(jq -r .release.version <<< "$manifest")
+          sha256=$(jq -r '.release.targets["macos-arm64-dmg"].sha256' <<< "$manifest")
+          path=$(jq -r '.release.targets["macos-arm64-dmg"].url' <<< "$manifest")
+          if [[ ! $version =~ ^[0-9A-Za-z.-]+$ || ! $sha256 =~ ^[0-9a-f]{64}$ || $path != "/release/hex/files/$sha256/Hex.dmg" ]]; then
+            echo "Unexpected manifest: version=$version sha256=$sha256 url=$path" >&2
+            exit 1
+          fi
+          if grep -Fxq "  version \"$version,$sha256\"" Casks/hex.rb; then
+            echo "Cask already serves $version"
+            echo "current=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          {
+            echo "current=false"
+            echo "version=$version"
+            echo "sha256=$sha256"
+            echo "url=https://anoma.ly$path"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Verify checksum, signature and notarization
+        if: steps.release.outputs.current == 'false'
+        shell: bash
+        env:
+          URL: ${{ steps.release.outputs.url }}
+          SHA256: ${{ steps.release.outputs.sha256 }}
+        run: |
+          dmg="$RUNNER_TEMP/Hex.dmg"
+          curl -fsSL --retry 3 -o "$dmg" "$URL"
+          echo "$SHA256  $dmg" | shasum -a 256 -c -
+          mount="$RUNNER_TEMP/hex-dmg"
+          mkdir -p "$mount"
+          hdiutil attach -nobrowse -readonly -mountpoint "$mount" "$dmg" > /dev/null
+          trap 'hdiutil detach -quiet "$mount"' EXIT
+          app="$mount/Hex.app"
+          codesign --verify --deep --strict --verbose=2 "$app"
+          codesign --display --verbose=4 "$app" 2>&1 | grep -Fx "TeamIdentifier=5NZ4Q7NXJ4"
+          spctl --assess --type execute --verbose=2 "$app"
+          xcrun stapler validate "$app"
+
+      - name: Update and audit the cask
+        if: steps.release.outputs.current == 'false'
+        shell: bash
+        env:
+          VERSION: ${{ steps.release.outputs.version }}
+          SHA256: ${{ steps.release.outputs.sha256 }}
+        run: |
+          perl -pi -e '
+            s/^  version ".*"$/  version "$ENV{VERSION},$ENV{SHA256}"/;
+            s/^  sha256 "[0-9a-f]{64}"$/  sha256 "$ENV{SHA256}"/;
+          ' Casks/hex.rb
+          grep -Fxq "  version \"$VERSION,$SHA256\"" Casks/hex.rb
+          grep -Fxq "  sha256 \"$SHA256\"" Casks/hex.rb
+          brew style Casks/hex.rb
+          brew tap stellarjmr/tool
+          cp Casks/hex.rb "$(brew --repository stellarjmr/tool)/Casks/hex.rb"
+          brew audit --cask stellarjmr/tool/hex
+
+      - name: Commit cask update
+        if: steps.release.outputs.current == 'false'
+        shell: bash
+        run: |
+          if [ -z "$(git status --porcelain -- Casks/hex.rb)" ]; then
+            echo "Cask is already current"
+            exit 0
+          fi
+          git config user.name "stellarjmr"
+          git config user.email "219479939+stellarjmr@users.noreply.github.com"
+          git add Casks/hex.rb
+          git commit -m "Update hex to ${{ steps.release.outputs.version }}"
+          git push origin HEAD:main
