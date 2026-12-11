@@ -5,8 +5,8 @@ class Diffdash < Formula
   homepage "https://github.com/stellarjmr/diffdash"
 
   if OS.mac? && Hardware::CPU.arm?
-    url "https://github.com/stellarjmr/diffdash/releases/download/v0.5.0/diffdash-v0.5.0-macos-arm64.tar.gz"
-    sha256 "2c279943737e0d02be7937eebd576f33fd77596ef4a5a4aa269d27393ed50a88"
+    url "https://github.com/stellarjmr/diffdash/releases/download/v0.6.0/diffdash-v0.6.0-macos-arm64.tar.gz"
+    sha256 "17cb334488e33d7a2f2e8b6755099874a872fab713bb8f08efed2f3e119359df"
   end
 
   def install
