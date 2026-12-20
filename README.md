@@ -32,6 +32,7 @@ brew install --cask stellarjmr/tool/<cask-name>
 | Cask | Install Command |
 |------|----------------|
 | Hex (dev channel of [anomalyco/hex](https://github.com/anomalyco/hex)) | `brew install --cask stellarjmr/tool/hex` |
+| Guomu (过目, for the Mac) | `brew install --cask stellarjmr/tool/guomu` |
 
 ### Uninstall
 
