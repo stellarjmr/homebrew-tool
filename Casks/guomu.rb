@@ -2,8 +2,8 @@
 
 # Written by scripts/release-mac.sh in Guomu's repository: a change made here is overwritten.
 cask "guomu" do
-  version "0.5,8"
-  sha256 "aa7fd767786e660432637c16aa39f0614c1198a87757ace5a5f0260f0a8e187c"
+  version "0.5,9"
+  sha256 "6af2ccd97791f787f198359d69c9dcea923f5f47b1b42d679402b98377da8d12"
 
   url "https://github.com/stellarjmr/homebrew-tool/releases/download/guomu-#{version.csv.first}-#{version.csv.second}/Guomu-#{version.csv.first}-#{version.csv.second}.tar.gz"
   name "Guomu"
