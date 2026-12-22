@@ -3,8 +3,8 @@
 class Hypermakey < Formula
   desc "Minimal macOS Caps Lock to Hyper key daemon"
   homepage "https://github.com/stellarjmr/hypermakey"
-  url "https://github.com/stellarjmr/hypermakey/releases/download/v0.2.1/hypermakey-v0.2.1-aarch64-apple-darwin.tar.gz"
-  sha256 "e2b76b22267ae55b5e6053196167879b4d9658e8f18ea050d539b0bf5503f4d3"
+  url "https://github.com/stellarjmr/hypermakey/releases/download/v0.2.2/hypermakey-v0.2.2-aarch64-apple-darwin.tar.gz"
+  sha256 "07e658ad71cf39158592c34289460de2feb7e2b6bd2be68fff90317b3f5a36bd"
   license "MIT"
 
   depends_on arch: :arm64
@@ -18,7 +18,7 @@ class Hypermakey < Formula
     run [opt_bin/"hypermakey"]
     keep_alive true
     run_type :immediate
-    # Every keystroke waits for hypermakey's event tap; don't let launchd throttle it.
+    # Input waits for hypermakey's event taps; don't let launchd throttle it.
     process_type :interactive
     log_path var/"log/hypermakey.log"
     error_log_path var/"log/hypermakey.log"
